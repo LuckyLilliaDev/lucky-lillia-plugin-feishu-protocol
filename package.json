@@ -1,0 +1,69 @@
+{
+  "name": "@luckylillia-dev/plugin-feishu-protocol",
+  "version": "0.1.0",
+  "description": "飞书 / Lark 开放平台协议：通过官方长连接（WebSocket）接入飞书和 Lark 机器人，无需公网 IP",
+  "author": "LuckyLilliaDev",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib",
+    "webui",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "luckylillia-plugin",
+    "feishu",
+    "lark",
+    "protocol"
+  ],
+  "scripts": {
+    "build": "tsc -p .",
+    "dev": "tsc -p . --watch",
+    "check": "tsc -p . --noEmit",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@luckylillia-dev/plugin-sdk": "^1.0.1"
+  },
+  "devDependencies": {
+    "@cordisjs/plugin-timer": "^1.1.4",
+    "@luckylillia-dev/plugin-sdk": "npm:@luckylillia/plugin-sdk@^1.0.1",
+    "@satorijs/element": "^3.2.0",
+    "@satorijs/protocol": "^1.7.0",
+    "@types/node": "^24.19.2",
+    "cordis": "4.0.0-rc.11",
+    "schemastery": "^3.18.0",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
+  },
+  "llbot": {
+    "title": "飞书 / Lark",
+    "category": "protocol",
+    "icon": "assets/icon.svg",
+    "webui": "webui/index.js",
+    "description": "通过官方长连接（WebSocket）接入飞书（CN）或 Lark（海外）机器人，无需公网 IP，支持单聊、群组、富文本、媒体、表情回复与互动卡片",
+    "service": {
+      "required": [
+        "bots",
+        "http",
+        "webuiServer"
+      ]
+    }
+  },
+  "license": "GPL-2.0",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LuckyLilliaDev/lucky-lillia-plugin-feishu-protocol.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  }
+}
