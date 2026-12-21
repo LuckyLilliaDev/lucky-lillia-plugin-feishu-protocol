@@ -74,7 +74,7 @@ describe('FeishuApi token management, retries, and secret redaction', () => {
   })
 
   it('deduplicates concurrent tenant_access_token fetches and caches the token', async () => {
-    const api = new FeishuApi(app.ctx.http, { appId: APP_ID, appSecret: APP_SECRET, baseUrl: server.baseUrl })
+    const api = new FeishuApi(app.ctx.std.http, { appId: APP_ID, appSecret: APP_SECRET, baseUrl: server.baseUrl })
     const [t1, t2, t3] = await Promise.all([
       api.getTenantAccessToken(),
       api.getTenantAccessToken(),
@@ -90,7 +90,7 @@ describe('FeishuApi token management, retries, and secret redaction', () => {
   })
 
   it('automatically refreshes token once on 99991663 / 401 expiry and retries on 429', async () => {
-    const api = new FeishuApi(app.ctx.http, { appId: APP_ID, appSecret: APP_SECRET, baseUrl: server.baseUrl })
+    const api = new FeishuApi(app.ctx.std.http, { appId: APP_ID, appSecret: APP_SECRET, baseUrl: server.baseUrl })
     await api.getTenantAccessToken()
     expect(server.tokenRequests).toBe(1)
 
@@ -118,7 +118,7 @@ describe('FeishuApi token management, retries, and secret redaction', () => {
       status: 400,
       body: { code: 10014, msg: `bad secret ${APP_SECRET}` },
     }))
-    const api = new FeishuApi(app.ctx.http, { appId: APP_ID, appSecret: APP_SECRET, baseUrl: server.baseUrl })
+    const api = new FeishuApi(app.ctx.std.http, { appId: APP_ID, appSecret: APP_SECRET, baseUrl: server.baseUrl })
     const err = await api.getTenantAccessToken().catch(e => e) as FeishuError
     expect(err).toBeInstanceOf(FeishuError)
     expect(err.message).not.toContain(APP_SECRET)

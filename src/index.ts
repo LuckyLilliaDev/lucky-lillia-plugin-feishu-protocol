@@ -39,7 +39,7 @@ export {
 export type * as Feishu from './types.js'
 
 export const name = 'feishu'
-export const inject = ['bots', 'http', 'webuiServer']
+export const inject = ['bots', 'std:http', 'webuiServer']
 
 declare module '@luckylillia-dev/plugin-sdk' {
   interface PlatformInternals {
@@ -76,7 +76,7 @@ export async function apply(ctx: Context, config: Config) {
   }
 
   // Uses ctx.http so the builtin「代理」plugin applies automatically when enabled.
-  const http = ctx.http.extend({ timeout: HTTP_TIMEOUT })
+  const http = ctx.std.http.extend({ timeout: HTTP_TIMEOUT })
   const api = new FeishuApi(http, { appId, appSecret, baseUrl })
   let bot!: FeishuBot
   const media = config.mediaMaxSize > 0

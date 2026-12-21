@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { h } from '@luckylillia-dev/plugin-sdk'
 import type { Http, NeutralResource } from '@luckylillia-dev/plugin-sdk'
-import type { FeishuApi } from './api.js'
+import { fetchHttpFile, type FeishuApi } from './api.js'
 import { encodeActionValue, encodeCommandValue } from './buttons.js'
 import { decodeApiMessage, type DecodeContext } from './decode.js'
 import { parseReceiveTarget, type ReceiveTarget } from './ids.js'
@@ -545,7 +545,7 @@ export class MessageEncoder {
       return { blob: new Blob([buf]), filename: fallbackName }
     }
     if (/^(https?|data):/i.test(src)) {
-      const file = await this.host.http.file(src)
+      const file = await fetchHttpFile(this.host.http, src)
       return {
         blob: new Blob([file.data], { type: file.type }),
         filename: file.filename || fallbackName,

@@ -1,5 +1,5 @@
 import { gunzipSync } from 'node:zlib'
-import type { Context, Http, HttpFetchInit } from '@luckylillia-dev/plugin-sdk'
+import type { Context, Http } from '@luckylillia-dev/plugin-sdk'
 import { isFeishuAuthError, sleep, type FeishuApi } from './api.js'
 import {
   createAckFrame,
@@ -150,12 +150,13 @@ export class FeishuWsClient {
   private createSocket(wsUrl: string): WebSocket {
     // Node >=22's global WebSocket is undici's implementation and accepts `{ dispatcher }`
     // when the builtin「代理」plugin is enabled.
-    const proxyUrl = this.http.proxy(wsUrl)
-    if (proxyUrl) {
-      const httpUrl = new URL(wsUrl)
-      httpUrl.protocol = httpUrl.protocol === 'wss:' ? 'https:' : 'http:'
-      const init: HttpFetchInit = {}
-      this.ctx.emit('http/fetch-init', httpUrl, init, this.http.config)
+    const httpUrl = new URL(wsUrl)
+    httpUrl.protocol = httpUrl.protocol === 'wss:' ? 'https:' : 'http:'
+    const proxyRes = { url: '' }
+    this.ctx.emit('http/proxy' as never, httpUrl, proxyRes)
+    if (proxyRes.url) {
+      const init: { dispatcher?: unknown } = {}
+      this.ctx.emit('http/fetch-init' as never, httpUrl, init, {})
       if (init.dispatcher) {
         const WsCtor = WebSocket as unknown as new (url: string, options?: { dispatcher?: unknown }) => WebSocket
         return new WsCtor(wsUrl, { dispatcher: init.dispatcher })

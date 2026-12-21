@@ -1,6 +1,33 @@
 import type { Http } from '@luckylillia-dev/plugin-sdk'
 import type { FeishuBotInfo, TenantTokenResponse, WsEndpointData } from './types.js'
 
+export interface FetchedFile {
+  data: ArrayBuffer
+  type: string
+  filename: string
+}
+
+export async function fetchHttpFile(http: Http, url: string, signal?: AbortSignal): Promise<FetchedFile> {
+  const response = await http(url, { method: 'GET', signal })
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`.trim())
+  const type = response.headers.get('content-type')?.split(';')[0]?.trim() || 'application/octet-stream'
+  let filename = ''
+  const cd = response.headers.get('content-disposition')
+  if (cd) {
+    const utf8 = /filename\*\s*=\s*UTF-8''([^;\s]+)/i.exec(cd)
+    const plain = /filename\s*=\s*"?([^";\r\n]+)"?/i.exec(cd)
+    filename = utf8 ? decodeURIComponent(utf8[1]) : (plain?.[1]?.trim() ?? '')
+  }
+  if (!filename && !url.startsWith('data:')) {
+    try {
+      const seg = new URL(url).pathname.split('/').pop() ?? ''
+      filename = decodeURIComponent(seg)
+    } catch {}
+  }
+  const data = await response.arrayBuffer()
+  return { data, type, filename }
+}
+
 /** Error returned by Feishu / Lark Open Platform APIs. */
 export class FeishuError extends Error {
   constructor(
@@ -114,10 +141,10 @@ export class FeishuApi {
     const path = '/open-apis/auth/v3/tenant_access_token/internal'
     let response: Response
     try {
-      response = await this.http.fetch(this.baseUrl + path, {
+      response = await this.http(this.baseUrl + path, {
         method: 'POST',
         headers: { 'content-type': 'application/json; charset=utf-8' },
-        body: JSON.stringify({
+        data: JSON.stringify({
           app_id: this.options.appId,
           app_secret: this.options.appSecret,
         }),
@@ -183,17 +210,25 @@ export class FeishuApi {
     const headers: Record<string, string> = {
       authorization: `Bearer ${token}`,
     }
-    const init: RequestInit = { method, headers, signal: options.signal }
+    let payload: unknown
     if (options.data instanceof FormData) {
-      init.body = options.data
+      const encoded = new Response(options.data)
+      const ct = encoded.headers.get('content-type')
+      if (ct) headers['content-type'] = ct
+      payload = await encoded.arrayBuffer()
     } else if (options.data !== undefined && method !== 'GET' && method !== 'HEAD') {
       headers['content-type'] = 'application/json; charset=utf-8'
-      init.body = JSON.stringify(withoutUndefined(options.data))
+      payload = JSON.stringify(withoutUndefined(options.data))
     }
 
     let response: Response
     try {
-      response = await this.http.fetch(url, init)
+      response = await this.http(url, {
+        method,
+        headers,
+        ...(payload !== undefined ? { data: payload } : {}),
+        signal: options.signal,
+      })
     } catch (e) {
       throw this.redact(e)
     }
@@ -235,13 +270,13 @@ export class FeishuApi {
     const path = '/callback/ws/endpoint'
     let response: Response
     try {
-      response = await this.http.fetch(this.baseUrl + path, {
+      response = await this.http(this.baseUrl + path, {
         method: 'POST',
         headers: {
           'content-type': 'application/json; charset=utf-8',
           locale: 'zh',
         },
-        body: JSON.stringify({
+        data: JSON.stringify({
           AppID: this.options.appId,
           AppSecret: this.options.appSecret,
         }),
@@ -307,7 +342,7 @@ export class FeishuApi {
       const url = buildUrl(this.baseUrl + path, { type })
       let response: Response
       try {
-        response = await this.http.fetch(url, {
+        response = await this.http(url, {
           method: 'GET',
           headers: { authorization: `Bearer ${token}` },
           signal,
